@@ -111,11 +111,23 @@ button { color: inherit; }
 .setup-title { display: flex; align-items: center; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
 .setup-title h1 { margin: 4px 0 6px; color: var(--ink-strong); font-family: "Noto Serif TC", serif; font-size: 2em; }
 .setup-title p { margin: 0; color: var(--ink-soft); font-size: .88em; }
+.resume-card { margin-top: 28px; padding: 18px; border: 1px solid color-mix(in srgb, var(--green) 38%, var(--line)); border-radius: 16px; background: var(--green-soft); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 15px; }
+.resume-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: #fff; font-size: 1.35em; font-weight: 900; }
+.resume-copy { min-width: 0; display: grid; gap: 4px; }
+.resume-copy span { color: var(--green); font-size: .72em; font-weight: 900; letter-spacing: .08em; }
+.resume-copy strong { color: var(--ink-strong); }
+.resume-copy small { color: var(--ink-soft); font-size: .75em; line-height: 1.45; }
+.resume-card .discard-button { grid-column: 2 / -1; justify-self: end; border: 0; background: transparent; color: var(--ink-soft); padding: 2px 0; font-size: .72em; text-decoration: underline; cursor: pointer; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 32px 0; }
 .form-grid label { display: grid; gap: 9px; }
 .form-grid label > span { color: var(--ink-strong); font-weight: 800; font-size: .85em; }
 select { width: 100%; height: 52px; padding: 0 42px 0 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-muted); color: var(--ink-strong); outline: none; }
 select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent); }
+.revealed-field { animation: reveal-field .22s ease-out both; }
+@keyframes reveal-field { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
+.range-summary { margin: -8px 0 25px; padding: 15px 18px; border-radius: 13px; background: var(--card-muted); display: flex; align-items: baseline; gap: 10px; color: var(--ink-soft); font-size: .8em; }
+.range-summary strong { color: var(--ink-strong); font-size: 1.2em; }
+.range-summary small { margin-left: auto; }
 .exam-note { padding: 18px; margin: 0 0 25px; border-radius: 13px; background: var(--card-muted); display: flex; justify-content: space-between; gap: 15px; color: var(--ink-soft); font-size: .86em; }
 .exam-note strong { color: var(--ink-strong); }
 .primary-button, .secondary-button { min-height: 52px; padding: 0 22px; border-radius: 13px; border: 1px solid var(--blue); font-weight: 800; cursor: pointer; transition: .2s ease; }
@@ -130,6 +142,7 @@ select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srg
 .quiz-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .quiz-meta { display: flex; gap: 16px; align-items: center; color: var(--ink-soft); font-size: .85em; }
 .timer { min-width: 76px; padding: 8px 10px; border-radius: 10px; background: var(--ink-strong); color: #fff; font-family: ui-monospace, monospace; text-align: center; }
+.autosave-status { color: var(--green); font-size: .82em; }
 .progress-track { height: 6px; background: var(--cream-deep); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
 .progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--red); transition: width .25s ease; }
 .question-card { padding: clamp(24px, 5vw, 48px); }
@@ -228,6 +241,11 @@ footer { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding: 26px 0 
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .stat { min-height: 105px; }
   .form-grid { grid-template-columns: 1fr; }
+  .resume-card { grid-template-columns: auto 1fr; }
+  .resume-card .primary-button { grid-column: 1 / -1; width: 100%; }
+  .resume-card .discard-button { grid-column: 1 / -1; }
+  .range-summary { align-items: flex-start; flex-wrap: wrap; }
+  .range-summary small { width: 100%; margin-left: 0; }
   .setup-title { align-items: flex-start; }
   .exam-note { flex-direction: column; }
   .question-card { border-radius: 18px; padding: 22px 17px; }

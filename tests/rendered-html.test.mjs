@@ -38,3 +38,12 @@ test("ships a complete question bank with all referenced images", async () => {
     for (const image of question.images) assert.ok(available.has(image.split("/").pop()), image);
   }
 });
+
+test("chapter practice persists a resumable full-range session", async () => {
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(source, /driver-quiz-chapter-session/);
+  assert.match(source, /繼續作答/);
+  assert.match(source, /不限制題數，離開後可從目前位置繼續/);
+  assert.match(source, /nextMode === "memorize" \|\| nextMode === "chapter" \? randomized\.length/);
+  assert.match(source, /mode !== "chapter" \|\| selectedSection/);
+});

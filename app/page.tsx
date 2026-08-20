@@ -20,12 +20,24 @@ type StoredProgress = {
   favorites: string[];
 };
 
+type ChapterSession = {
+  questionIds: string[];
+  currentIndex: number;
+  selectedAnswer: number | null;
+  correct: number;
+  wrong: number;
+  section: string;
+  category: string;
+  order: "sequence" | "random";
+  updatedAt: string;
+};
+
 type Screen = "home" | "setup" | "quiz" | "memorize" | "result";
 type Mode = "chapter" | "random" | "smart" | "exam" | "favorite" | "wrong" | "hard" | "fragile" | "memorize";
 
 const EMPTY_PROGRESS: StoredProgress = { stats: {}, favorites: [] };
 const MODE_COPY: Record<Mode, { title: string; icon: string; description: string }> = {
-  chapter: { title: "章節練習", icon: "📖", description: "依架構與分類練習，可順序或隨機出題。" },
+  chapter: { title: "章節練習", icon: "📖", description: "選定範圍與分類後完成全部題目，進度可隨時續做。" },
   random: { title: "全庫隨機", icon: "🎲", description: "從 1,100 題完整題庫中隨機抽題。" },
   smart: { title: "智慧出題", icon: "🧠", description: "優先安排答錯、較少練習與尚未作答的題目。" },
   exam: { title: "全真模擬考", icon: "📝", description: "40 題、30 分鐘，交卷後公布成績與答案。" },
@@ -69,18 +81,23 @@ export default function Home() {
   const [sessionWrong, setSessionWrong] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30 * 60);
   const [notice, setNotice] = useState("");
+  const [chapterSession, setChapterSession] = useState<ChapterSession | null>(null);
 
   useEffect(() => {
     Promise.all([
       fetch("/questions.json").then((response) => response.json()),
       Promise.resolve(localStorage.getItem("driver-quiz-progress")),
       Promise.resolve(localStorage.getItem("driver-quiz-theme")),
-    ]).then(([data, stored, storedTheme]) => {
+      Promise.resolve(localStorage.getItem("driver-quiz-chapter-session")),
+    ]).then(([data, stored, storedTheme, storedChapter]) => {
       setQuestions(data as Question[]);
       if (stored) {
         try { setProgress(JSON.parse(stored)); } catch { /* ignore invalid local data */ }
       }
       if (storedTheme === "dark") setTheme("dark");
+      if (storedChapter) {
+        try { setChapterSession(JSON.parse(storedChapter)); } catch { localStorage.removeItem("driver-quiz-chapter-session"); }
+      }
       setLoading(false);
     });
   }, []);
@@ -94,6 +111,23 @@ export default function Home() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("driver-quiz-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (loading || mode !== "chapter" || screen !== "quiz" || !activeQuestions.length) return;
+    const saved: ChapterSession = {
+      questionIds: activeQuestions.map((question) => question.id),
+      currentIndex,
+      selectedAnswer,
+      correct: sessionCorrect,
+      wrong: sessionWrong,
+      section: selectedSection,
+      category: selectedCategory,
+      order,
+      updatedAt: new Date().toISOString(),
+    };
+    setChapterSession(saved);
+    localStorage.setItem("driver-quiz-chapter-session", JSON.stringify(saved));
+  }, [loading, mode, screen, activeQuestions, currentIndex, selectedAnswer, sessionCorrect, sessionWrong, selectedSection, selectedCategory, order]);
 
   const sections = useMemo(() => ["全部題庫", ...Array.from(new Set(questions.map((q) => q.section)))], [questions]);
   const categories = useMemo(() => {
@@ -137,6 +171,12 @@ export default function Home() {
     setMode(nextMode);
     setNotice("");
     if (["chapter", "random", "exam", "memorize"].includes(nextMode)) {
+      if (nextMode === "chapter") {
+        setSelectedSection("");
+        setSelectedCategory("全部分類");
+      } else if (!selectedSection) {
+        setSelectedSection("全部題庫");
+      }
       setScreen("setup");
       return;
     }
@@ -156,7 +196,7 @@ export default function Home() {
     });
     if (!pool.length) return;
     const randomized = order === "random" || nextMode !== "chapter" ? shuffled(pool) : [...pool];
-    const limit = nextMode === "exam" ? 40 : nextMode === "memorize" ? randomized.length : Math.min(questionCount, randomized.length);
+    const limit = nextMode === "exam" ? 40 : nextMode === "memorize" || nextMode === "chapter" ? randomized.length : Math.min(questionCount, randomized.length);
     setActiveQuestions(randomized.slice(0, limit));
     setCurrentIndex(0);
     setSelectedAnswer(null);
@@ -165,6 +205,33 @@ export default function Home() {
     setSessionWrong(0);
     setTimeLeft(30 * 60);
     setScreen(nextMode === "memorize" ? "memorize" : "quiz");
+  }
+
+  function resumeChapter() {
+    if (!chapterSession) return;
+    const byId = new Map(questions.map((question) => [question.id, question]));
+    const restored = chapterSession.questionIds.map((id) => byId.get(id)).filter((question): question is Question => Boolean(question));
+    if (!restored.length) {
+      discardChapterSession();
+      return;
+    }
+    setMode("chapter");
+    setActiveQuestions(restored);
+    setCurrentIndex(Math.min(chapterSession.currentIndex, restored.length - 1));
+    setSelectedAnswer(chapterSession.selectedAnswer);
+    setSessionCorrect(chapterSession.correct);
+    setSessionWrong(chapterSession.wrong);
+    setSelectedSection(chapterSession.section);
+    setSelectedCategory(chapterSession.category);
+    setOrder(chapterSession.order);
+    setScreen("quiz");
+  }
+
+  function discardChapterSession() {
+    localStorage.removeItem("driver-quiz-chapter-session");
+    setChapterSession(null);
+    setSelectedSection("");
+    setSelectedCategory("全部分類");
   }
 
   const finishExam = useCallback(() => {
@@ -226,6 +293,10 @@ export default function Home() {
 
   function nextQuestion() {
     if (currentIndex >= activeQuestions.length - 1) {
+      if (mode === "chapter") {
+        localStorage.removeItem("driver-quiz-chapter-session");
+        setChapterSession(null);
+      }
       setScreen("result");
       return;
     }
@@ -249,6 +320,11 @@ export default function Home() {
   const favorite = currentQuestion ? progress.favorites.includes(currentQuestion.id) : false;
   const minutes = String(Math.floor(timeLeft / 60)).padStart(2, "0");
   const seconds = String(timeLeft % 60).padStart(2, "0");
+  const selectedPoolSize = questions.filter((question) => {
+    const sectionMatch = selectedSection === "全部題庫" || question.section === selectedSection;
+    const categoryMatch = selectedCategory === "全部分類" || question.category === selectedCategory;
+    return selectedSection && sectionMatch && categoryMatch;
+  }).length;
 
   if (loading) {
     return <main className="loading-screen"><div className="road-loader"/><p>正在整理 1,100 題官方題庫…</p></main>;
@@ -309,21 +385,28 @@ export default function Home() {
           <button className="back-button" onClick={goHome}>← 返回模式選擇</button>
           <section className="panel setup-panel">
             <div className="setup-title"><span className="mode-icon large">{MODE_COPY[mode].icon}</span><div><span className="section-kicker">練習設定</span><h1>{MODE_COPY[mode].title}</h1><p>{MODE_COPY[mode].description}</p></div></div>
+            {mode === "chapter" && chapterSession && <div className="resume-card">
+              <div className="resume-icon">↻</div>
+              <div className="resume-copy"><span>上次章節進度</span><strong>{chapterSession.section}・{chapterSession.category}</strong><small>已進行到第 {chapterSession.currentIndex + 1} / {chapterSession.questionIds.length} 題，作答紀錄已自動保存</small></div>
+              <button className="primary-button compact" onClick={resumeChapter}>繼續作答 <span>→</span></button>
+              <button className="discard-button" onClick={discardChapterSession}>清除進度</button>
+            </div>}
             <div className="form-grid">
-              <label><span>題目範圍</span><select value={selectedSection} onChange={(event) => { setSelectedSection(event.target.value); setSelectedCategory("全部分類"); }}>{sections.map((item) => <option key={item}>{item}</option>)}</select></label>
-              <label><span>分類</span><select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
-              {mode !== "memorize" && mode !== "exam" && <label><span>題數</span><select value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))}>{[10,20,30,50,100].map((item) => <option key={item} value={item}>{item} 題</option>)}</select></label>}
+              <label><span>題目範圍</span><select value={selectedSection} onChange={(event) => { setSelectedSection(event.target.value); setSelectedCategory("全部分類"); }}>{mode === "chapter" && <option value="" disabled>請先選擇題目範圍</option>}{sections.map((item) => <option key={item}>{item}</option>)}</select></label>
+              {(mode !== "chapter" || selectedSection) && <label className="revealed-field"><span>分類</span><select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>}
+              {!(["memorize", "exam", "chapter"] as Mode[]).includes(mode) && <label><span>題數</span><select value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))}>{[10,20,30,50,100].map((item) => <option key={item} value={item}>{item} 題</option>)}</select></label>}
               {mode === "chapter" && <label><span>出題方式</span><select value={order} onChange={(event) => setOrder(event.target.value as "sequence" | "random")}><option value="sequence">依題號順序</option><option value="random">隨機出題</option></select></label>}
             </div>
+            {mode === "chapter" && selectedSection && <div className="range-summary"><span>本次將練習</span><strong>{selectedPoolSize} 題</strong><small>不限制題數，離開後可從目前位置繼續</small></div>}
             {mode === "exam" && <div className="exam-note"><strong>模擬考規則</strong><span>40 題・限時 30 分鐘・交卷後統一公布答案</span></div>}
-            <button className="primary-button" onClick={() => beginSession()}>{mode === "memorize" ? "開始背誦" : mode === "exam" ? "開始模擬考" : "開始練習"}<span>→</span></button>
+            <button className="primary-button" disabled={mode === "chapter" && !selectedSection} onClick={() => beginSession()}>{mode === "memorize" ? "開始背誦" : mode === "exam" ? "開始模擬考" : mode === "chapter" ? "開始完整章節" : "開始練習"}<span>→</span></button>
           </section>
         </main>
       )}
 
       {screen === "quiz" && currentQuestion && (
         <main className="page quiz-page">
-          <div className="quiz-toolbar"><button className="back-button" onClick={goHome}>← 結束練習</button><div className="quiz-meta"><span>{MODE_COPY[mode].title}</span>{mode === "exam" && <strong className="timer">{minutes}:{seconds}</strong>}</div></div>
+          <div className="quiz-toolbar"><button className="back-button" onClick={goHome}>← {mode === "chapter" ? "儲存並離開" : "結束練習"}</button><div className="quiz-meta"><span>{MODE_COPY[mode].title}</span>{mode === "chapter" && <strong className="autosave-status">✓ 已自動儲存</strong>}{mode === "exam" && <strong className="timer">{minutes}:{seconds}</strong>}</div></div>
           <div className="progress-track"><span style={{ width: `${((currentIndex + 1) / activeQuestions.length) * 100}%` }}/></div>
           <section className="panel question-card">
             <div className="question-topline"><div><span className="question-number">第 {currentIndex + 1} / {activeQuestions.length} 題</span><span className="category-tag">{currentQuestion.category}</span><span className="source-tag">{currentQuestion.id}</span></div><button className={favorite ? "favorite-button active" : "favorite-button"} onClick={() => toggleFavorite(currentQuestion.id)} aria-label="收藏題目">{favorite ? "★" : "☆"}</button></div>
