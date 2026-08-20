@@ -36,6 +36,12 @@ type Screen = "home" | "setup" | "quiz" | "memorize" | "result";
 type Mode = "chapter" | "random" | "smart" | "exam" | "favorite" | "wrong" | "hard" | "fragile" | "memorize";
 
 const EMPTY_PROGRESS: StoredProgress = { stats: {}, favorites: [] };
+const ASSET_BASE = import.meta.env.BASE_URL || "/";
+
+function assetUrl(path: string) {
+  return `${ASSET_BASE}${path.replace(/^\/+/, "")}`;
+}
+
 const MODE_COPY: Record<Mode, { title: string; icon: string; description: string }> = {
   chapter: { title: "章節練習", icon: "📖", description: "選定範圍與分類後完成全部題目，進度可隨時續做。" },
   random: { title: "全庫隨機", icon: "🎲", description: "從 1,100 題完整題庫中隨機抽題。" },
@@ -85,7 +91,7 @@ export default function Home() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/questions.json").then((response) => response.json()),
+      fetch(assetUrl("questions.json")).then((response) => response.json()),
       Promise.resolve(localStorage.getItem("driver-quiz-progress")),
       Promise.resolve(localStorage.getItem("driver-quiz-theme")),
       Promise.resolve(localStorage.getItem("driver-quiz-chapter-session")),
@@ -419,7 +425,7 @@ export default function Home() {
           <div className="progress-track"><span style={{ width: `${((currentIndex + 1) / activeQuestions.length) * 100}%` }}/></div>
           <section className="panel question-card">
             <div className="question-topline"><div><span className="question-number">第 {currentIndex + 1} / {activeQuestions.length} 題</span><span className="category-tag">{currentQuestion.category}</span><span className="source-tag">{currentQuestion.id}</span></div><button className={favorite ? "favorite-button active" : "favorite-button"} onClick={() => toggleFavorite(currentQuestion.id)} aria-label="收藏題目">{favorite ? "★" : "☆"}</button></div>
-            {currentQuestion.images.length > 0 && !(currentQuestion.images.length === 3 && currentQuestion.options.every((option) => option.replace(/[。\s]/g, "") === "")) && <div className={`question-images images-${currentQuestion.images.length}`}>{currentQuestion.images.map((src, index) => <figure key={src}><img src={src} alt={`題目圖示 ${index + 1}`}/>{currentQuestion.images.length > 1 && <figcaption>圖 {index + 1}</figcaption>}</figure>)}</div>}
+            {currentQuestion.images.length > 0 && !(currentQuestion.images.length === 3 && currentQuestion.options.every((option) => option.replace(/[。\s]/g, "") === "")) && <div className={`question-images images-${currentQuestion.images.length}`}>{currentQuestion.images.map((src, index) => <figure key={src}><img src={assetUrl(src)} alt={`題目圖示 ${index + 1}`}/>{currentQuestion.images.length > 1 && <figcaption>圖 {index + 1}</figcaption>}</figure>)}</div>}
             <h1 className={currentQuestion.prompt ? "question-prompt" : "question-prompt image-only"}>{currentQuestion.prompt || "這個交通標誌代表什麼意思？"}</h1>
             <div className="options-list">
               {currentQuestion.options.map((option, index) => {
@@ -430,7 +436,7 @@ export default function Home() {
                 const wrong = revealed && chosen && currentQuestion.answer !== choice;
                 return <button key={choice} className={`option ${chosen ? "chosen" : ""} ${correct ? "correct" : ""} ${wrong ? "wrong" : ""}`} onClick={() => answerQuestion(choice)}>
                   <span className="option-letter">{choice}</span>
-                  {currentQuestion.images.length === 3 && currentQuestion.options.every((item) => item.replace(/[。\s]/g, "") === "") && <img src={currentQuestion.images[index]} alt={`選項 ${choice}`}/>} 
+                  {currentQuestion.images.length === 3 && currentQuestion.options.every((item) => item.replace(/[。\s]/g, "") === "") && <img src={assetUrl(currentQuestion.images[index])} alt={`選項 ${choice}`}/>}
                   <span className="option-copy">{option.replace(/[。\s]/g, "") ? option : `圖 ${choice}`}</span>
                   {correct && <span className="result-icon">✓</span>}{wrong && <span className="result-icon">×</span>}
                 </button>;
@@ -451,7 +457,7 @@ export default function Home() {
             return <article className="panel memory-card" key={question.id}>
               <div className="memory-number"><span>{qIndex + 1}</span><small>{question.id}</small></div>
               <div className="memory-body">
-                {question.images.length > 0 && !hasImageOptions && <div className="memory-images">{question.images.map((src) => <img key={src} src={src} alt="題目圖示"/>)}</div>}
+                {question.images.length > 0 && !hasImageOptions && <div className="memory-images">{question.images.map((src) => <img key={src} src={assetUrl(src)} alt="題目圖示"/>)}</div>}
                 <h2>{question.prompt || "請辨識圖中的交通標誌"}</h2>
                 <div className="memory-options-heading"><strong>全部選項</strong><span>共 3 個</span></div>
                 <div className="memory-options">{question.options.map((option, index) => {
@@ -459,7 +465,7 @@ export default function Home() {
                   const correct = choice === question.answer;
                   return <div className={`memory-option ${correct ? "correct" : ""}`} key={choice}>
                     <span className="memory-option-letter">{choice}</span>
-                    {hasImageOptions && <img src={question.images[index]} alt={`選項 ${choice}`}/>}
+                    {hasImageOptions && <img src={assetUrl(question.images[index])} alt={`選項 ${choice}`}/>}
                     <span className="memory-option-copy">{option.replace(/[。\s]/g, "") ? option : `圖 ${choice}`}</span>
                     {correct && <strong className="memory-correct-mark">✓ 正確答案</strong>}
                   </div>;
