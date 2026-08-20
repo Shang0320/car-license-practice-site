@@ -189,6 +189,8 @@ select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srg
 .memory-number span { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-strong); color: #fff; font-family: Georgia, serif; font-weight: 800; }
 .memory-number small { display: block; margin-top: 7px; color: var(--ink-soft); font-size: .65em; }
 .memory-body h2 { margin: 3px 0 13px; color: var(--ink-strong); font-size: 1.04em; line-height: 1.6; }
+.memory-options-heading { margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; color: var(--ink-strong); font-size: .76em; }
+.memory-options-heading span { padding: 3px 8px; border-radius: 999px; background: var(--cream-deep); color: var(--ink-soft); font-weight: 800; }
 .memory-options { display: grid; gap: 8px; }
 .memory-option { min-height: 48px; padding: 10px 12px; display: grid; grid-template-columns: 30px auto 1fr auto; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink-soft); background: var(--card-muted); line-height: 1.55; }
 .memory-option.correct { border-color: var(--green); color: var(--green); background: var(--green-soft); font-weight: 800; }

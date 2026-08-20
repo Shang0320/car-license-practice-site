@@ -55,5 +55,7 @@ test("exam uses 50 questions and memorization lists every option", async () => {
   assert.match(source, /50 題・限時 30 分鐘・交卷後統一公布答案/);
   assert.match(source, /className="memory-options"/);
   assert.match(source, /question\.options\.map/);
+  assert.match(source, /全部選項/);
+  assert.match(source, /共 3 個/);
   assert.match(source, /✓ 正確答案/);
 });

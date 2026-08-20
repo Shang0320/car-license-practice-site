@@ -45,7 +45,7 @@ const MODE_COPY: Record<Mode, { title: string; icon: string; description: string
   wrong: { title: "錯題複習", icon: "📕", description: "所有曾經答錯的題目都會累積在這裡。" },
   hard: { title: "常錯題特訓", icon: "🔥", description: "累計答錯 5 次以上的題目集中訓練。" },
   fragile: { title: "易錯題總複習", icon: "🛟", description: "曾答錯至少 1 次的題目，可不限次重練。" },
-  memorize: { title: "一頁式背誦", icon: "📚", description: "連續瀏覽題目與正確答案，適合快速背誦。" },
+  memorize: { title: "一頁式背誦", icon: "📚", description: "每題完整列出 3 個選項，正確答案以綠色標示。" },
 };
 
 function shuffled<T>(items: T[]) {
@@ -436,7 +436,7 @@ export default function Home() {
       {screen === "memorize" && (
         <main className="page memorize-page">
           <div className="quiz-toolbar"><button className="back-button" onClick={goHome}>← 結束背誦</button><div className="quiz-meta"><span>{activeQuestions.length} 題</span></div></div>
-          <section className="memorize-header"><span className="section-kicker">快速複習</span><h1>一頁式背誦</h1><p>正確答案以綠色標示，點擊題目旁的星號即可收藏。</p></section>
+          <section className="memorize-header"><span className="section-kicker">快速複習</span><h1>一頁式背誦</h1><p>每一題都會完整列出 3 個選項，正確答案以綠色標示。</p></section>
           <div className="memorize-list">{activeQuestions.map((question, qIndex) => {
             const hasImageOptions = question.images.length === 3 && question.options.every((item) => item.replace(/[。\s]/g, "") === "");
             return <article className="panel memory-card" key={question.id}>
@@ -444,6 +444,7 @@ export default function Home() {
               <div className="memory-body">
                 {question.images.length > 0 && !hasImageOptions && <div className="memory-images">{question.images.map((src) => <img key={src} src={src} alt="題目圖示"/>)}</div>}
                 <h2>{question.prompt || "請辨識圖中的交通標誌"}</h2>
+                <div className="memory-options-heading"><strong>全部選項</strong><span>共 3 個</span></div>
                 <div className="memory-options">{question.options.map((option, index) => {
                   const choice = index + 1;
                   const correct = choice === question.answer;
