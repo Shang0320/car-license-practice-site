@@ -44,7 +44,7 @@ test("chapter practice persists a resumable full-range session", async () => {
   assert.match(source, /driver-quiz-chapter-session/);
   assert.match(source, /繼續作答/);
   assert.match(source, /不限制題數，離開後可從目前位置繼續/);
-  assert.match(source, /nextMode === "memorize" \|\| nextMode === "chapter" \? randomized\.length/);
+  assert.match(source, /nextMode === "memorize" \|\| nextMode === "chapter" \? arranged\.length/);
   assert.match(source, /mode !== "chapter" \|\| selectedSection/);
 });
 
@@ -58,4 +58,8 @@ test("exam uses 50 questions and memorization lists every option", async () => {
   assert.match(source, /全部選項/);
   assert.match(source, /共 3 個/);
   assert.match(source, /✓ 正確答案/);
+  assert.match(source, /選擇章節/);
+  assert.match(source, /全部題目/);
+  assert.match(source, /nextMode === "memorize"[\s\S]*?sort\(\(a, b\) => a\.number - b\.number\)/);
+  assert.match(source, /全部題目依題號順序排列，不會隨機打亂/);
 });
