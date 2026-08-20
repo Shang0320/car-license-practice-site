@@ -189,8 +189,13 @@ select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srg
 .memory-number span { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-strong); color: #fff; font-family: Georgia, serif; font-weight: 800; }
 .memory-number small { display: block; margin-top: 7px; color: var(--ink-soft); font-size: .65em; }
 .memory-body h2 { margin: 3px 0 13px; color: var(--ink-strong); font-size: 1.04em; line-height: 1.6; }
-.memory-answer { display: flex; gap: 10px; align-items: flex-start; color: var(--green); font-weight: 800; line-height: 1.55; }
-.memory-answer span { flex: 0 0 auto; padding: 3px 7px; border-radius: 6px; background: var(--green-soft); font-size: .7em; }
+.memory-options { display: grid; gap: 8px; }
+.memory-option { min-height: 48px; padding: 10px 12px; display: grid; grid-template-columns: 30px auto 1fr auto; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink-soft); background: var(--card-muted); line-height: 1.55; }
+.memory-option.correct { border-color: var(--green); color: var(--green); background: var(--green-soft); font-weight: 800; }
+.memory-option-letter { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--ink-strong); background: var(--card); font-weight: 800; }
+.memory-option.correct .memory-option-letter { border-color: var(--green); color: #fff; background: var(--green); }
+.memory-option img { width: 88px; height: 70px; object-fit: contain; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.memory-correct-mark { white-space: nowrap; font-size: .76em; }
 .memory-images { display: flex; gap: 8px; margin-bottom: 14px; }
 .memory-images img { max-width: 110px; max-height: 90px; object-fit: contain; padding: 6px; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
 
@@ -264,6 +269,10 @@ footer { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding: 26px 0 
   .memory-number span { width: 38px; height: 38px; }
   .memory-images { flex-wrap: wrap; }
   .memory-images img { max-width: 75px; }
+  .memory-option { grid-template-columns: 30px 1fr; }
+  .memory-option img { grid-column: 2; width: 76px; height: 62px; }
+  .memory-option-copy { grid-column: 2; }
+  .memory-correct-mark { grid-column: 2; }
   .result-card { padding: 38px 18px; }
   .result-actions { flex-direction: column-reverse; }
   footer { flex-direction: column; width: calc(100% - 24px); }

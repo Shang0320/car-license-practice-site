@@ -47,3 +47,13 @@ test("chapter practice persists a resumable full-range session", async () => {
   assert.match(source, /nextMode === "memorize" \|\| nextMode === "chapter" \? randomized\.length/);
   assert.match(source, /mode !== "chapter" \|\| selectedSection/);
 });
+
+test("exam uses 50 questions and memorization lists every option", async () => {
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(source, /50 題、30 分鐘，交卷後公布成績與答案/);
+  assert.match(source, /nextMode === "exam" \? 50/);
+  assert.match(source, /50 題・限時 30 分鐘・交卷後統一公布答案/);
+  assert.match(source, /className="memory-options"/);
+  assert.match(source, /question\.options\.map/);
+  assert.match(source, /✓ 正確答案/);
+});

@@ -40,7 +40,7 @@ const MODE_COPY: Record<Mode, { title: string; icon: string; description: string
   chapter: { title: "章節練習", icon: "📖", description: "選定範圍與分類後完成全部題目，進度可隨時續做。" },
   random: { title: "全庫隨機", icon: "🎲", description: "從 1,100 題完整題庫中隨機抽題。" },
   smart: { title: "智慧出題", icon: "🧠", description: "優先安排答錯、較少練習與尚未作答的題目。" },
-  exam: { title: "全真模擬考", icon: "📝", description: "40 題、30 分鐘，交卷後公布成績與答案。" },
+  exam: { title: "全真模擬考", icon: "📝", description: "50 題、30 分鐘，交卷後公布成績與答案。" },
   favorite: { title: "收藏題複習", icon: "⭐", description: "集中複習你點選收藏的題目。" },
   wrong: { title: "錯題複習", icon: "📕", description: "所有曾經答錯的題目都會累積在這裡。" },
   hard: { title: "常錯題特訓", icon: "🔥", description: "累計答錯 5 次以上的題目集中訓練。" },
@@ -196,7 +196,7 @@ export default function Home() {
     });
     if (!pool.length) return;
     const randomized = order === "random" || nextMode !== "chapter" ? shuffled(pool) : [...pool];
-    const limit = nextMode === "exam" ? 40 : nextMode === "memorize" || nextMode === "chapter" ? randomized.length : Math.min(questionCount, randomized.length);
+    const limit = nextMode === "exam" ? 50 : nextMode === "memorize" || nextMode === "chapter" ? randomized.length : Math.min(questionCount, randomized.length);
     setActiveQuestions(randomized.slice(0, limit));
     setCurrentIndex(0);
     setSelectedAnswer(null);
@@ -398,7 +398,7 @@ export default function Home() {
               {mode === "chapter" && <label><span>出題方式</span><select value={order} onChange={(event) => setOrder(event.target.value as "sequence" | "random")}><option value="sequence">依題號順序</option><option value="random">隨機出題</option></select></label>}
             </div>
             {mode === "chapter" && selectedSection && <div className="range-summary"><span>本次將練習</span><strong>{selectedPoolSize} 題</strong><small>不限制題數，離開後可從目前位置繼續</small></div>}
-            {mode === "exam" && <div className="exam-note"><strong>模擬考規則</strong><span>40 題・限時 30 分鐘・交卷後統一公布答案</span></div>}
+            {mode === "exam" && <div className="exam-note"><strong>模擬考規則</strong><span>50 題・限時 30 分鐘・交卷後統一公布答案</span></div>}
             <button className="primary-button" disabled={mode === "chapter" && !selectedSection} onClick={() => beginSession()}>{mode === "memorize" ? "開始背誦" : mode === "exam" ? "開始模擬考" : mode === "chapter" ? "開始完整章節" : "開始練習"}<span>→</span></button>
           </section>
         </main>
@@ -437,7 +437,27 @@ export default function Home() {
         <main className="page memorize-page">
           <div className="quiz-toolbar"><button className="back-button" onClick={goHome}>← 結束背誦</button><div className="quiz-meta"><span>{activeQuestions.length} 題</span></div></div>
           <section className="memorize-header"><span className="section-kicker">快速複習</span><h1>一頁式背誦</h1><p>正確答案以綠色標示，點擊題目旁的星號即可收藏。</p></section>
-          <div className="memorize-list">{activeQuestions.map((question, qIndex) => <article className="panel memory-card" key={question.id}><div className="memory-number"><span>{qIndex + 1}</span><small>{question.id}</small></div><div className="memory-body">{question.images.length > 0 && <div className="memory-images">{question.images.map((src) => <img key={src} src={src} alt="題目圖示"/>)}</div>}<h2>{question.prompt || "請辨識圖中的交通標誌"}</h2><div className="memory-answer"><span>正解 {question.answer}</span>{question.options[question.answer - 1] || `圖 ${question.answer}`}</div></div><button className={progress.favorites.includes(question.id) ? "favorite-button active" : "favorite-button"} onClick={() => toggleFavorite(question.id)}>{progress.favorites.includes(question.id) ? "★" : "☆"}</button></article>)}</div>
+          <div className="memorize-list">{activeQuestions.map((question, qIndex) => {
+            const hasImageOptions = question.images.length === 3 && question.options.every((item) => item.replace(/[。\s]/g, "") === "");
+            return <article className="panel memory-card" key={question.id}>
+              <div className="memory-number"><span>{qIndex + 1}</span><small>{question.id}</small></div>
+              <div className="memory-body">
+                {question.images.length > 0 && !hasImageOptions && <div className="memory-images">{question.images.map((src) => <img key={src} src={src} alt="題目圖示"/>)}</div>}
+                <h2>{question.prompt || "請辨識圖中的交通標誌"}</h2>
+                <div className="memory-options">{question.options.map((option, index) => {
+                  const choice = index + 1;
+                  const correct = choice === question.answer;
+                  return <div className={`memory-option ${correct ? "correct" : ""}`} key={choice}>
+                    <span className="memory-option-letter">{choice}</span>
+                    {hasImageOptions && <img src={question.images[index]} alt={`選項 ${choice}`}/>}
+                    <span className="memory-option-copy">{option.replace(/[。\s]/g, "") ? option : `圖 ${choice}`}</span>
+                    {correct && <strong className="memory-correct-mark">✓ 正確答案</strong>}
+                  </div>;
+                })}</div>
+              </div>
+              <button className={progress.favorites.includes(question.id) ? "favorite-button active" : "favorite-button"} onClick={() => toggleFavorite(question.id)}>{progress.favorites.includes(question.id) ? "★" : "☆"}</button>
+            </article>;
+          })}</div>
         </main>
       )}
 
